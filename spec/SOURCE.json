@@ -1,0 +1,9 @@
+{
+  "repository": "finsour",
+  "commit": "304701b884d603cc4dad207d70f834b4360389bc",
+  "branch": "development",
+  "uncommittedChanges": false,
+  "syncedAt": "2026-12-10T18:09:42.329Z",
+  "apiVersion": "2026-11-01",
+  "note": "When uncommittedChanges is true the spec was copied from a working tree; re-run npm run spec:sync once the platform commits it."
+}

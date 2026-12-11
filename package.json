@@ -1,0 +1,82 @@
+{
+  "name": "@finsour/sdk",
+  "version": "1.0.0",
+  "description": "Official TypeScript SDK for the FinSour verification API",
+  "license": "Apache-2.0",
+  "keywords": [
+    "finsour",
+    "verification",
+    "kyc",
+    "kyb",
+    "vehicle",
+    "gst",
+    "india",
+    "api",
+    "sdk"
+  ],
+  "homepage": "https://github.com/finsour/finsour-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/finsour/finsour-sdk/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/finsour/finsour-sdk.git"
+  },
+  "author": "FinSour",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "spec:sync": "node scripts/spec-sync.mjs",
+    "generate": "node scripts/generate.mjs",
+    "generate:check": "node scripts/generate.mjs --check",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings src test scripts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "build": "tsup",
+    "verify": "npm run generate:check && npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
+    "smoke": "node scripts/smoke.mjs",
+    "release:check": "node scripts/release-check.mjs",
+    "prepublishOnly": "npm run release:check && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "openapi-typescript": "7.13.0",
+    "oxlint": "1.4.0",
+    "prettier": "3.9.5",
+    "tsup": "8.5.1",
+    "typescript": "5.7.2",
+    "vitest": "3.2.7",
+    "yaml": "2.9.1"
+  }
+}

@@ -1,0 +1,108 @@
+[
+  {
+    "name": "a) single secret, verified 10 seconds after signing",
+    "rawBody": "{\"id\":\"evt_01k8x4w2n6q9zr5t3b7c1d8e0f\",\"deliveryId\":\"dlv_01k8x4w2n9a3h7m5p2s6v8y0cd\",\"type\":\"ocr.job.completed\",\"apiVersion\":\"2026-09-01\",\"environment\":\"SANDBOX\",\"createdAt\":\"2026-10-03T04:00:00.000Z\",\"attempt\":1,\"data\":{\"jobId\":\"job_01k8x4vz8e4f6g2j9k1m3n5q7r\",\"status\":\"COMPLETED\"}}",
+    "timestamp": 1791000000,
+    "signingSecrets": ["whsec__x1yMTrdj_lwwFsH-ouaQ-pjLll5CWmagKZnRtPwecQ"],
+    "header": "t=1791000000,v1=5c4db7a85eb86a238b20ae77dcd8896b244428e45b43d929d67c85a51a47c069",
+    "verify": {
+      "secrets": ["whsec__x1yMTrdj_lwwFsH-ouaQ-pjLll5CWmagKZnRtPwecQ"],
+      "nowSeconds": 1791000010,
+      "expected": "valid",
+      "why": "the HMAC matches and the timestamp is inside the 300 second tolerance",
+      "platformVerdict": {
+        "valid": true
+      }
+    }
+  },
+  {
+    "name": "b) rotation: header carries two v1 values, receiver holds only the OLD secret",
+    "rawBody": "{\"id\":\"evt_01k8x4w2n6q9zr5t3b7c1d8e0f\",\"deliveryId\":\"dlv_01k8x4w2n9a3h7m5p2s6v8y0cd\",\"type\":\"ocr.job.completed\",\"apiVersion\":\"2026-09-01\",\"environment\":\"SANDBOX\",\"createdAt\":\"2026-10-03T04:00:00.000Z\",\"attempt\":1,\"data\":{\"jobId\":\"job_01k8x4vz8e4f6g2j9k1m3n5q7r\",\"status\":\"COMPLETED\"}}",
+    "timestamp": 1791000000,
+    "signingSecrets": [
+      "whsec_98fFjt_2iwXTYJ9Mv-Fkl3LqgDNicqmUvaTuVldDIsA",
+      "whsec_i0eXZntaJRWNYwnD7j2rACOu5lRFzL9q4ADMuJ-w5bY"
+    ],
+    "header": "t=1791000000,v1=9d1ae71a63b63a1b565fa3ad2343122191898cbdbc97d64547a05834fce817b5,v1=e628f962f35b50fa10a3aa2e658b4f2b13e5da980be555da0759d384a988b413",
+    "verify": {
+      "secrets": ["whsec_i0eXZntaJRWNYwnD7j2rACOu5lRFzL9q4ADMuJ-w5bY"],
+      "nowSeconds": 1791000010,
+      "expected": "valid",
+      "why": "a receiver accepts when any v1 value matches any secret it holds; the second v1 is the old secret",
+      "platformVerdict": {
+        "valid": true
+      }
+    }
+  },
+  {
+    "name": "c) rotation: header carries two v1 values, receiver holds only the NEW secret",
+    "rawBody": "{\"id\":\"evt_01k8x4w2n6q9zr5t3b7c1d8e0f\",\"deliveryId\":\"dlv_01k8x4w2n9a3h7m5p2s6v8y0cd\",\"type\":\"ocr.job.completed\",\"apiVersion\":\"2026-09-01\",\"environment\":\"SANDBOX\",\"createdAt\":\"2026-10-03T04:00:00.000Z\",\"attempt\":1,\"data\":{\"jobId\":\"job_01k8x4vz8e4f6g2j9k1m3n5q7r\",\"status\":\"COMPLETED\"}}",
+    "timestamp": 1791000000,
+    "signingSecrets": [
+      "whsec_98fFjt_2iwXTYJ9Mv-Fkl3LqgDNicqmUvaTuVldDIsA",
+      "whsec_i0eXZntaJRWNYwnD7j2rACOu5lRFzL9q4ADMuJ-w5bY"
+    ],
+    "header": "t=1791000000,v1=9d1ae71a63b63a1b565fa3ad2343122191898cbdbc97d64547a05834fce817b5,v1=e628f962f35b50fa10a3aa2e658b4f2b13e5da980be555da0759d384a988b413",
+    "verify": {
+      "secrets": ["whsec_98fFjt_2iwXTYJ9Mv-Fkl3LqgDNicqmUvaTuVldDIsA"],
+      "nowSeconds": 1791000010,
+      "expected": "valid",
+      "why": "the first v1 is the new secret",
+      "platformVerdict": {
+        "valid": true
+      }
+    }
+  },
+  {
+    "name": "d) outside the tolerance: verified 301 seconds after signing",
+    "rawBody": "{\"id\":\"evt_01k8x4w2n6q9zr5t3b7c1d8e0f\",\"deliveryId\":\"dlv_01k8x4w2n9a3h7m5p2s6v8y0cd\",\"type\":\"ocr.job.completed\",\"apiVersion\":\"2026-09-01\",\"environment\":\"SANDBOX\",\"createdAt\":\"2026-10-03T04:00:00.000Z\",\"attempt\":1,\"data\":{\"jobId\":\"job_01k8x4vz8e4f6g2j9k1m3n5q7r\",\"status\":\"COMPLETED\"}}",
+    "timestamp": 1791000000,
+    "signingSecrets": ["whsec__x1yMTrdj_lwwFsH-ouaQ-pjLll5CWmagKZnRtPwecQ"],
+    "header": "t=1791000000,v1=5c4db7a85eb86a238b20ae77dcd8896b244428e45b43d929d67c85a51a47c069",
+    "verify": {
+      "secrets": ["whsec__x1yMTrdj_lwwFsH-ouaQ-pjLll5CWmagKZnRtPwecQ"],
+      "nowSeconds": 1791000301,
+      "expected": "invalid",
+      "why": "the timestamp is further than 300 seconds from the receiver clock, so it is refused before any HMAC is compared",
+      "platformVerdict": {
+        "valid": false,
+        "reason": "STALE"
+      }
+    }
+  },
+  {
+    "name": "e) wrong secret",
+    "rawBody": "{\"id\":\"evt_01k8x4w2n6q9zr5t3b7c1d8e0f\",\"deliveryId\":\"dlv_01k8x4w2n9a3h7m5p2s6v8y0cd\",\"type\":\"ocr.job.completed\",\"apiVersion\":\"2026-09-01\",\"environment\":\"SANDBOX\",\"createdAt\":\"2026-10-03T04:00:00.000Z\",\"attempt\":1,\"data\":{\"jobId\":\"job_01k8x4vz8e4f6g2j9k1m3n5q7r\",\"status\":\"COMPLETED\"}}",
+    "timestamp": 1791000000,
+    "signingSecrets": ["whsec__x1yMTrdj_lwwFsH-ouaQ-pjLll5CWmagKZnRtPwecQ"],
+    "header": "t=1791000000,v1=5c4db7a85eb86a238b20ae77dcd8896b244428e45b43d929d67c85a51a47c069",
+    "verify": {
+      "secrets": ["whsec_tL3_C_fk18qeLQptecqFXOzKXFCexzJ9gyVtr3h1JXY"],
+      "nowSeconds": 1791000010,
+      "expected": "invalid",
+      "why": "the receiver holds a secret that did not sign this body",
+      "platformVerdict": {
+        "valid": false,
+        "reason": "MISMATCH"
+      }
+    }
+  },
+  {
+    "name": "f) body altered by one character after signing",
+    "rawBody": "{\"id\":\"evt_01k8x4w2n6q9zr5t3b7c1d8e0f\",\"deliveryId\":\"dlv_01k8x4w2n9a3h7m5p2s6v8y0cd\",\"type\":\"ocr.job.completed\",\"apiVersion\":\"2026-09-01\",\"environment\":\"SANDBOX\",\"createdAt\":\"2026-10-03T04:00:00.000Z\",\"attempt\":2,\"data\":{\"jobId\":\"job_01k8x4vz8e4f6g2j9k1m3n5q7r\",\"status\":\"COMPLETED\"}}",
+    "signedRawBody": "{\"id\":\"evt_01k8x4w2n6q9zr5t3b7c1d8e0f\",\"deliveryId\":\"dlv_01k8x4w2n9a3h7m5p2s6v8y0cd\",\"type\":\"ocr.job.completed\",\"apiVersion\":\"2026-09-01\",\"environment\":\"SANDBOX\",\"createdAt\":\"2026-10-03T04:00:00.000Z\",\"attempt\":1,\"data\":{\"jobId\":\"job_01k8x4vz8e4f6g2j9k1m3n5q7r\",\"status\":\"COMPLETED\"}}",
+    "timestamp": 1791000000,
+    "signingSecrets": ["whsec__x1yMTrdj_lwwFsH-ouaQ-pjLll5CWmagKZnRtPwecQ"],
+    "header": "t=1791000000,v1=5c4db7a85eb86a238b20ae77dcd8896b244428e45b43d929d67c85a51a47c069",
+    "verify": {
+      "secrets": ["whsec__x1yMTrdj_lwwFsH-ouaQ-pjLll5CWmagKZnRtPwecQ"],
+      "nowSeconds": 1791000010,
+      "expected": "invalid",
+      "why": "\"attempt\":1 became \"attempt\":2 after the signature was made; the HMAC is over the exact bytes received",
+      "platformVerdict": {
+        "valid": false,
+        "reason": "MISMATCH"
+      }
+    }
+  }
+]

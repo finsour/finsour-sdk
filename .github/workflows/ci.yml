@@ -1,0 +1,45 @@
+name: CI
+
+# Pull requests and manual runs only. The organisation keeps CI to the essentials, so there is no
+# push trigger: adding one is the owner's word, not a default.
+#
+# Actions are pinned by major version. Before the repository goes public, pin each one by commit
+# SHA (the tag in a trailing comment) so that a moved tag cannot change what runs here.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The package supports Node 20 or later (engines in package.json).
+        node-version: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # generate:check, typecheck, lint, format:check, test and build, in that order.
+      - name: Verify
+        run: npm run verify

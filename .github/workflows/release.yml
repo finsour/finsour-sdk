@@ -1,0 +1,177 @@
+name: Release
+
+# A release is a tag. Push `vX.Y.Z` (the version in package.json, with a leading v) and this workflow
+# checks the tree, publishes to npm by trusted publishing (OIDC) and creates the GitHub release from the
+# CHANGELOG. RELEASING.md is the whole procedure and the owner's one-time setup (the npm
+# organisation, the trusted publisher, the licence).
+#
+# Run by hand (workflow_dispatch) it is a dry run unless it is started on a tag with dry_run
+# switched off: it checks, builds and packs, and publishes nothing.
+#
+# THREE JOBS, NOT ONE. Everything that runs the repository's own code and its development
+# dependencies (npm ci, the tests, the build) is in `verify`, which holds no token. `publish` holds
+# the OIDC token npm trusted publishing needs, and only downloads the built files and runs
+# `npm publish` with scripts off, so no development dependency ever runs where a token exists.
+# `github-release` is the only job allowed to write to the repository.
+#
+# NO NPM TOKEN. npm trusted publishing exchanges this run's OIDC identity for a publish credential;
+# there is no NPM_TOKEN secret and there must not be one. The trusted publisher is configured on
+# npmjs.com for the workflow file name `release.yml`; renaming this file breaks it.
+#
+# Actions are pinned by major version. Before the repository goes public, pin each one by commit
+# SHA (the tag in a trailing comment) so that a moved tag cannot change what runs here.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check, build and pack only - publish nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      dist-tag: ${{ steps.meta.outputs.dist-tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Refuses the release when it is not ready (private, no licence, an uncommitted spec, no
+      # CHANGELOG entry, a staging default URL on a stable version, a tag that is not the version).
+      - name: Release checks
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            npm run release:check -- --tag "$GITHUB_REF_NAME"
+          else
+            npm run release:check
+          fi
+
+      - name: Verify
+        run: npm run verify
+
+      # A prerelease (0.1.0-beta.0) is published under its own dist-tag (beta), never under latest.
+      - name: Version and dist-tag
+        id: meta
+        run: |
+          VERSION="$(jq -r .version package.json)"
+          case "$VERSION" in
+            *-*)
+              PRE="${VERSION#*-}"
+              DIST_TAG="${PRE%%.*}"
+              ;;
+            *)
+              DIST_TAG=latest
+              ;;
+          esac
+          case "$DIST_TAG" in
+            "" | *[!a-z]*) DIST_TAG=next ;;
+          esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "dist-tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
+
+      # Lists exactly the files the package would contain, and writes nothing. It needs no
+      # registry access, so it also works in a run that holds no credential.
+      - name: Pack check
+        run: npm pack --dry-run
+
+      - name: Keep the build for the publish job
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+
+  publish:
+    name: Publish to npm
+    needs: verify
+    if: github.ref_type == 'tag' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later, and Node 22 ships an older npm.
+      - name: Update npm
+        run: npm install --global npm@^11.5.1
+
+      - name: Fetch the build
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      # Provenance is not a flag here: npm trusted publishing attaches it by itself when the repository is
+      # public. The dist-tag is latest for a stable version and the prerelease name for a prerelease.
+      # --ignore-scripts: prepublishOnly would rebuild, and the build already ran in `verify`.
+      - name: Publish
+        env:
+          DIST_TAG: ${{ needs.verify.outputs.dist-tag }}
+        run: npm publish --access public --tag "$DIST_TAG" --ignore-scripts
+
+  github-release:
+    name: GitHub release
+    needs: [verify, publish]
+    if: github.ref_type == 'tag' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Release notes from the CHANGELOG
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: node scripts/release-notes.mjs "$VERSION" > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          FLAGS=()
+          if [[ "$VERSION" == *-* ]]; then
+            FLAGS+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "@finsour/sdk $VERSION" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            "${FLAGS[@]}"
