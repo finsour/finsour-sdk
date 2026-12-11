@@ -124,9 +124,9 @@ jobs:
           node-version: 22
           registry-url: https://registry.npmjs.org
 
-      # Trusted publishing needs npm 11.5.1 or later, and Node 22 ships an older npm.
+      # Staged publishing (`npm stage publish`) needs npm 11.15.0 or later, and Node 22 ships an older npm.
       - name: Update npm
-        run: npm install --global npm@^11.5.1
+        run: npm install --global npm@^11.15.0
 
       - name: Fetch the build
         uses: actions/download-artifact@v4
@@ -134,13 +134,15 @@ jobs:
           name: dist
           path: dist
 
-      # Provenance is not a flag here: npm trusted publishing attaches it by itself when the repository is
+      # STAGED, NOT LIVE: the trusted publisher may only stage. A maintainer approves the staged version with 2FA
+      # (npmjs.com, Staged Packages, or `npm stage approve <id>`) before anyone can install it. Provenance is not
+      # a flag here: npm trusted publishing attaches it by itself when the repository is
       # public. The dist-tag is latest for a stable version and the prerelease name for a prerelease.
       # --ignore-scripts: prepublishOnly would rebuild, and the build already ran in `verify`.
       - name: Publish
         env:
           DIST_TAG: ${{ needs.verify.outputs.dist-tag }}
-        run: npm publish --access public --tag "$DIST_TAG" --ignore-scripts
+        run: npm stage publish --access public --tag "$DIST_TAG" --ignore-scripts
 
   github-release:
     name: GitHub release
